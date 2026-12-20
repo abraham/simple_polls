@@ -54,13 +54,23 @@ class PollOptionButton extends StatelessWidget {
           shape: style.effectiveOptionShape,
           textStyle: style.optionTextStyle,
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (leading != null) ...[leading, const SizedBox(width: 12)],
-            Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          ],
-        ),
+        child: _labelRow([
+          if (leading != null) ...[leading, const SizedBox(width: 12)],
+        ]),
+      ),
+    );
+  }
+
+  /// Start-aligns [label] after [leading], wrapping long labels onto more
+  /// lines; the vertical padding keeps wrapped lines off the button's edges.
+  Widget _labelRow(List<Widget> leading) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          ...leading,
+          Flexible(child: Text(label)),
+        ],
       ),
     );
   }
@@ -78,16 +88,12 @@ class PollOptionButton extends StatelessWidget {
         textStyle:
             style.optionTextStyle ?? Theme.of(context).textTheme.labelLarge,
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          if (selected) ...[
-            Icon(Icons.check_circle, size: 16, color: colors.primary),
-            const SizedBox(width: 6),
-          ],
-          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+      child: _labelRow([
+        if (selected) ...[
+          Icon(Icons.check_circle, size: 16, color: colors.primary),
+          const SizedBox(width: 6),
         ],
-      ),
+      ]),
     );
   }
 }

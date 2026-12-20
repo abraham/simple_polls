@@ -1,3 +1,7 @@
+## unreleased
+
+* Wrap option text
+
 ## 3.0.0
 
 * Switched to `material_ui`. Requires Flutter 3.47.0 or newer.

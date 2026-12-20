@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simple_polls/simple_polls.dart';
@@ -6,13 +7,14 @@ import 'package:simple_polls/widgets/poll_option_button.dart';
 
 Widget _button({
   required StyleVariant variant,
+  String label = 'Option A',
   bool isSelected = false,
   VoidCallback? onPressed,
 }) {
   return MaterialApp(
     home: Scaffold(
       body: PollOptionButton(
-        label: 'Option A',
+        label: label,
         onPressed: onPressed ?? () {},
         style: PollStyle(variant: variant),
         isSelected: isSelected,
@@ -35,6 +37,28 @@ void main() {
 
       await tester.tap(find.byType(PollOptionButton));
       expect(pressed, isTrue);
+    });
+
+    testWidgets('start-aligns short labels (${variant.name})', (tester) async {
+      await tester.pumpWidget(_button(variant: variant));
+
+      final buttonLeft = tester.getTopLeft(find.byType(PollOptionButton)).dx;
+      final labelLeft = tester.getTopLeft(find.text('Option A')).dx;
+      expect(labelLeft - buttonLeft, lessThan(60));
+    });
+
+    testWidgets('wraps long labels instead of truncating them '
+        '(${variant.name})', (tester) async {
+      final label = 'A very long option label ' * 10;
+      await tester.pumpWidget(_button(variant: variant, label: label));
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.text(label)).height,
+        greaterThan(paragraph.preferredLineHeight * 2),
+      );
+      expect(tester.takeException(), isNull);
     });
   }
 

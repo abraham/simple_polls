@@ -1,11 +1,14 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:simple_polls/simple_polls.dart';
 import 'package:simple_polls/widgets/poll_expressive.dart';
 import 'package:simple_polls/widgets/poll_option_result.dart';
+import 'package:simple_polls/widgets/poll_progress_bar.dart';
 
 Widget _result({
   required StyleVariant variant,
+  String label = 'Option A',
   double percentage = 0.5,
   bool isSelected = false,
   bool isLeading = false,
@@ -13,7 +16,7 @@ Widget _result({
   return MaterialApp(
     home: Scaffold(
       body: PollOptionResult(
-        label: 'Option A',
+        label: label,
         percentage: percentage,
         isSelected: isSelected,
         isLeading: isLeading,
@@ -37,6 +40,28 @@ void main() {
 
       expect(find.text('Option A'), findsOneWidget);
       expect(find.text('50.0%'), findsOneWidget);
+    });
+
+    testWidgets('wraps long labels instead of truncating them '
+        '(${variant.name})', (tester) async {
+      final label = 'A very long option label ' * 10;
+      await tester.pumpWidget(_result(variant: variant, label: label));
+      await tester.pumpAndSettle();
+
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getSize(find.text(label)).height,
+        greaterThan(paragraph.preferredLineHeight * 2),
+      );
+      if (variant == StyleVariant.material3) {
+        expect(
+          tester.getSize(find.byType(PollProgressBar)).height,
+          greaterThan(tester.getSize(find.text(label)).height),
+          reason: 'the bar stretches behind every wrapped line',
+        );
+      }
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('labels the selected option for screen readers '

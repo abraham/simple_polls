@@ -53,7 +53,6 @@ class PollOptionResult extends StatelessWidget {
                   Flexible(
                     child: Text(
                       label,
-                      overflow: TextOverflow.ellipsis,
                       style:
                           style.optionTextStyle ??
                           textTheme.titleSmall?.copyWith(
@@ -109,37 +108,43 @@ class PollOptionResult extends StatelessWidget {
       minVerticalPadding: 0,
       visualDensity: VisualDensity.compact,
       title: Stack(
-        alignment: Alignment.centerLeft,
         children: [
-          PollProgressBar(value: percentage, style: style),
-          Row(
-            children: [
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style:
-                        style.optionTextStyle ??
-                        labelLarge?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+          // Stretches to the label so wrapped lines stay on the bar.
+          Positioned.fill(
+            child: PollProgressBar(value: percentage, style: style),
+          ),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: style.effectiveProgressBarHeight,
+            ),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 10, top: 6, bottom: 6),
+                    child: Text(
+                      label,
+                      style:
+                          style.optionTextStyle ??
+                          labelLarge?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
                   ),
                 ),
-              ),
-              if (isSelected)
-                Padding(
-                  padding: const EdgeInsets.only(left: 10),
-                  child: Icon(
-                    Icons.check_circle,
-                    color: Colors.green,
-                    size: 18,
-                    semanticLabel: locale.selectedLabel,
+                if (isSelected)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 18,
+                      semanticLabel: locale.selectedLabel,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),

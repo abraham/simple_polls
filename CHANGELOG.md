@@ -1,6 +1,7 @@
-## unreleased
+## 3.1.0
 
-* Wrap option text
+* Option labels are start-aligned and wrap onto multiple lines instead of
+being centered and truncated with an ellipsis.
 
 ## 3.0.0
 

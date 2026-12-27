@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       # Sets up the pub.dev OIDC token.
-      - uses: dart-lang/setup-dart@v1.8.2
+      - uses: dart-lang/setup-dart@v1.9.0
       - uses: flutter-actions/setup-flutter@v5
         with:
           version: ${{ env.FLUTTER_VERSION }}

@@ -239,7 +239,7 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
             poll: poll,
             locale: widget.locale,
             showUndo: poll.isEditable && hasVoted && poll.isActive,
-            onUndo: _undo,
+            onUndo: _isSubmitting ? null : _undo,
             style: style,
           ),
         ],
@@ -273,14 +273,17 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
             label: option.label,
             style: widget.style,
             isSelected: _pendingSelection.contains(option.id),
-            onPressed: () => _toggleMultiple(option.id),
+            onPressed: _isSubmitting ? null : () => _toggleMultiple(option.id),
           )
         else
           PollOptionButton(
             label: option.label,
             style: widget.style,
             isLoading: _isSubmitting && _submittingOptionId == option.id,
-            onPressed: () => _selectSingle(option.id),
+            // The submitting option stays enabled so it stands out from the rest.
+            onPressed: _isSubmitting && _submittingOptionId != option.id
+                ? null
+                : () => _selectSingle(option.id),
           ),
     ];
   }

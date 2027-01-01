@@ -11,6 +11,8 @@ class PollStatusBar extends StatelessWidget {
   final Poll<Object> poll;
   final PollLocale locale;
   final bool showUndo;
+
+  /// Null disables the undo button.
   final VoidCallback? onUndo;
   final PollStyle style;
   const PollStatusBar({
@@ -37,7 +39,7 @@ class PollStatusBar extends StatelessWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
-          '${poll.totalVotes} ${locale.votesLabel}',
+          locale.formatVoteCount(poll.totalVotes),
           overflow: TextOverflow.ellipsis,
           style: textStyle,
         ),

@@ -11,6 +11,16 @@ web when `endsAt` was more than about 24 days away.
 * The built-in locales no longer replace the app's own `timeago` messages.
 * `Poll.withVoteApplied` no longer returns negative vote counts, and negative
 counts no longer crash the Material 3 results.
+* Added `PollLocale.singleVoteLabel`, so one vote reads "1 vote" instead of
+"1 votes", and `PollLocale.decimalSeparator`, so percentages use a comma in
+Italian, French, Spanish, and German. Custom locales keep their current text
+unless they set these.
+* The time left in English now reads "Ends: in 10 days" instead of "Ends: 10
+days from now".
+* Screen readers announce each result's label, badges, and percentage together.
+* The other options, and undo, are disabled while a vote is submitting.
+* Material 3 results mirror their padding in right-to-left layouts, and the
+check on the user's pick uses the theme's primary color instead of green.
 
 ## 3.1.0
 

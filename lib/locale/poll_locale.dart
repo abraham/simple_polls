@@ -7,11 +7,14 @@ typedef PollTimeRemainingFormatter = String Function(DateTime endsAt);
 
 @immutable
 class PollLocale {
-  /// The `timeago` locale used to format the time left, e.g. `'it'`. `it`,
-  /// `fr`, `es`, and `de` are built in; register any other with
+  /// The `timeago` locale used to format the time left, e.g. `'it'`. `en`,
+  /// `it`, `fr`, `es`, and `de` are built in; register any other with
   /// `timeago.setLocaleMessages`.
   final String languageCode;
   final String votesLabel;
+
+  /// Replaces [votesLabel] for a single vote, e.g. "1 vote".
+  final String? singleVoteLabel;
   final String endsLabel;
   final String pollingEndedLabel;
   final String undoLabel;
@@ -23,24 +26,30 @@ class PollLocale {
   /// Screen reader label for the option(s) with the most votes.
   final String leadingLabel;
 
+  /// Separates the decimals in percentages, e.g. "33,3%" in German.
+  final String decimalSeparator;
+
   /// Replaces the `timeago` formatting of the time left.
   final PollTimeRemainingFormatter? timeRemainingFormatter;
 
   const PollLocale({
     required this.languageCode,
     required this.votesLabel,
+    this.singleVoteLabel,
     required this.endsLabel,
     required this.pollingEndedLabel,
     required this.undoLabel,
     required this.voteButtonLabel,
     this.selectedLabel = 'Selected',
     this.leadingLabel = 'Leading',
+    this.decimalSeparator = '.',
     this.timeRemainingFormatter,
   });
 
   static const en = PollLocale(
     languageCode: 'en',
     votesLabel: 'votes',
+    singleVoteLabel: 'vote',
     endsLabel: 'Ends',
     pollingEndedLabel: 'Polling Ended',
     undoLabel: 'undo',
@@ -50,46 +59,68 @@ class PollLocale {
   static const it = PollLocale(
     languageCode: 'it',
     votesLabel: 'voti',
+    singleVoteLabel: 'voto',
     endsLabel: 'Finisce',
     pollingEndedLabel: 'Sondaggio terminato',
     undoLabel: 'annulla',
     voteButtonLabel: 'Vota',
     selectedLabel: 'Selezionato',
     leadingLabel: 'In testa',
+    decimalSeparator: ',',
   );
 
   static const fr = PollLocale(
     languageCode: 'fr',
     votesLabel: 'votes',
+    singleVoteLabel: 'vote',
     endsLabel: 'Prend fin',
     pollingEndedLabel: 'Sondage terminé',
     undoLabel: 'annuler',
     voteButtonLabel: 'Voter',
     selectedLabel: 'Sélectionné',
     leadingLabel: 'En tête',
+    decimalSeparator: ',',
   );
 
   static const es = PollLocale(
     languageCode: 'es',
     votesLabel: 'votos',
+    singleVoteLabel: 'voto',
     endsLabel: 'Termina',
     pollingEndedLabel: 'Encuesta finalizada',
     undoLabel: 'deshacer',
     voteButtonLabel: 'Votar',
     selectedLabel: 'Seleccionado',
     leadingLabel: 'A la cabeza',
+    decimalSeparator: ',',
   );
 
   static const de = PollLocale(
     languageCode: 'de',
     votesLabel: 'Stimmen',
+    singleVoteLabel: 'Stimme',
     endsLabel: 'Endet',
     pollingEndedLabel: 'Umfrage beendet',
     undoLabel: 'rückgängig machen',
     voteButtonLabel: 'Abstimmen',
     selectedLabel: 'Ausgewählt',
     leadingLabel: 'Führend',
+    decimalSeparator: ',',
   );
+
+  String formatVoteCount(int count) {
+    // French also uses the singular for zero.
+    final isSingular = count == 1 || (count == 0 && languageCode == 'fr');
+    return '$count ${isSingular ? singleVoteLabel ?? votesLabel : votesLabel}';
+  }
+
+  /// Formats [fraction], from 0 to 1, as a percentage.
+  String formatPercentage(double fraction) {
+    final number = (fraction * 100)
+        .toStringAsFixed(1)
+        .replaceFirst('.', decimalSeparator);
+    return '$number%';
+  }
 
   String formatTimeRemaining(DateTime endsAt) {
     if (timeRemainingFormatter case final format?) return format(endsAt);
@@ -104,7 +135,16 @@ class PollLocale {
   }
 }
 
+/// "in 10 days" reads better after "Ends:" than "10 days from now".
+class _EnMessages extends timeago.EnMessages {
+  @override
+  String prefixFromNow() => 'in';
+  @override
+  String suffixFromNow() => '';
+}
+
 final _timeagoMessages = <String, timeago.LookupMessages>{
+  'en': _EnMessages(),
   'it': timeago.ItMessages(),
   'fr': timeago.FrMessages(),
   'es': timeago.EsMessages(),
@@ -117,7 +157,6 @@ String _timeagoLocale(String languageCode) => 'simple_polls_$languageCode';
 
 var _timeagoLocalesRegistered = false;
 
-/// `timeago` only ships English messages registered by default.
 void _registerTimeagoLocales() {
   if (_timeagoLocalesRegistered) return;
   _timeagoLocalesRegistered = true;

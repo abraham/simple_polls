@@ -12,15 +12,21 @@ Widget _result({
   double percentage = 0.5,
   bool isSelected = false,
   bool isLeading = false,
+  PollLocale locale = PollLocale.en,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   return MaterialApp(
     home: Scaffold(
-      body: PollOptionResult(
-        label: label,
-        percentage: percentage,
-        isSelected: isSelected,
-        isLeading: isLeading,
-        style: PollStyle(variant: variant),
+      body: Directionality(
+        textDirection: textDirection,
+        child: PollOptionResult(
+          label: label,
+          percentage: percentage,
+          isSelected: isSelected,
+          isLeading: isLeading,
+          style: PollStyle(variant: variant),
+          locale: locale,
+        ),
       ),
     ),
   );
@@ -64,13 +70,25 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('labels the selected option for screen readers '
+    testWidgets('formats the percentage for the locale (${variant.name})', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _result(variant: variant, percentage: 1 / 3, locale: PollLocale.de),
+      );
+      expect(find.text('33,3%'), findsOneWidget);
+    });
+
+    testWidgets('screen readers get the whole result as one item '
         '(${variant.name})', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(_result(variant: variant, isSelected: true));
       await tester.pumpAndSettle();
 
-      expect(find.bySemanticsLabel(RegExp('Selected')), findsOneWidget);
+      expect(
+        find.bySemanticsLabel('Option A\nSelected\n50.0%'),
+        findsOneWidget,
+      );
       semantics.dispose();
     });
   }
@@ -85,6 +103,41 @@ void main() {
       _result(variant: StyleVariant.material3, isSelected: true),
     );
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
+  });
+
+  testWidgets('material3 mirrors its padding in right-to-left layouts', (
+    tester,
+  ) async {
+    Future<List<double>> insets(TextDirection direction) async {
+      await tester.pumpWidget(
+        _result(
+          variant: StyleVariant.material3,
+          isSelected: true,
+          textDirection: direction,
+        ),
+      );
+      final bar = tester.getRect(find.byType(PollProgressBar));
+      final label = tester.getRect(find.text('Option A'));
+      final check = tester.getRect(find.byIcon(Icons.check_circle));
+      return direction == TextDirection.ltr
+          ? [label.left - bar.left, check.left - label.right]
+          : [bar.right - label.right, label.left - check.right];
+    }
+
+    for (final direction in TextDirection.values) {
+      expect(await insets(direction), everyElement(moreOrLessEquals(10)));
+    }
+  });
+
+  testWidgets('material3 check follows the theme', (tester) async {
+    await tester.pumpWidget(
+      _result(variant: StyleVariant.material3, isSelected: true),
+    );
+    final check = find.byIcon(Icons.check_circle);
+    expect(
+      tester.widget<Icon>(check).color,
+      Theme.of(tester.element(check)).colorScheme.primary,
+    );
   });
 
   testWidgets('expressive shows shape badges for selected and leading', (

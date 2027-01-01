@@ -6,7 +6,9 @@ import 'poll_expressive.dart';
 
 class PollOptionButton extends StatelessWidget {
   final String label;
-  final VoidCallback onPressed;
+
+  /// Null disables the option.
+  final VoidCallback? onPressed;
   final PollStyle style;
 
   /// Non-null makes the option toggleable with a selection indicator, as in
@@ -35,13 +37,18 @@ class PollOptionButton extends StatelessWidget {
   Widget _buildExpressive(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final selected = isSelected ?? false;
+    final enabled = onPressed != null;
     final Widget? leading = isLoading
         ? const PollShapeLoader()
         : isSelected != null
         ? PollSelectionIndicator(
             selected: selected,
-            color: selected ? colors.onPrimary : colors.primary,
-            checkColor: colors.primary,
+            color: !enabled
+                ? _disabledColor(colors)
+                : selected
+                ? colors.onPrimary
+                : colors.primary,
+            checkColor: enabled ? colors.primary : colors.surface,
           )
         : null;
     return expressiveButtonTheme(
@@ -60,6 +67,10 @@ class PollOptionButton extends StatelessWidget {
       ),
     );
   }
+
+  /// Matches the foreground of a disabled Material 3 button.
+  Color _disabledColor(ColorScheme colors) =>
+      colors.onSurface.withValues(alpha: 0.38);
 
   /// Start-aligns [label] after [leading], wrapping long labels onto more
   /// lines; the vertical padding keeps wrapped lines off the button's edges.
@@ -84,13 +95,22 @@ class PollOptionButton extends StatelessWidget {
         foregroundColor: colors.primary,
         backgroundColor: selected ? colors.primaryContainer : null,
         shape: style.effectiveOptionShape,
-        side: BorderSide(color: colors.primary, width: 1.5),
+        side: BorderSide(
+          color: onPressed == null
+              ? colors.onSurface.withValues(alpha: 0.12)
+              : colors.primary,
+          width: 1.5,
+        ),
         textStyle:
             style.optionTextStyle ?? Theme.of(context).textTheme.labelLarge,
       ),
       child: _labelRow([
         if (selected) ...[
-          Icon(Icons.check_circle, size: 16, color: colors.primary),
+          Icon(
+            Icons.check_circle,
+            size: 16,
+            color: onPressed == null ? _disabledColor(colors) : colors.primary,
+          ),
           const SizedBox(width: 6),
         ],
       ]),

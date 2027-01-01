@@ -449,6 +449,95 @@ void main() {
     });
   });
 
+  group('while submitting', () {
+    Poll<int> poll({bool multiple = false}) => Poll<int>(
+      title: 'Question?',
+      allowsMultipleAnswers: multiple,
+      isEditable: true,
+      options: const [
+        PollOption(id: 1, label: 'Option A', voteCount: 1),
+        PollOption(id: 2, label: 'Option B'),
+      ],
+    );
+
+    List<bool> enabledOptions(WidgetTester tester) => [
+      for (final button in tester.widgetList<PollOptionButton>(_optionButtons))
+        button.onPressed != null,
+    ];
+
+    for (final variant in StyleVariant.values) {
+      final style = PollStyle(variant: variant);
+
+      testWidgets('only the tapped option stays enabled, until the vote fails '
+          '(${variant.name})', (tester) async {
+        final submit = Completer<void>();
+        await tester.pumpWidget(
+          _app(
+            SimplePoll<int>(
+              poll: poll(),
+              vote: null,
+              style: style,
+              onVoteChanged: (_) => submit.future,
+              onVoteError: (_, _) {},
+            ),
+          ),
+        );
+        await tester.tap(find.text('Option B'));
+        await tester.pump();
+        expect(enabledOptions(tester), [false, true]);
+
+        submit.completeError(StateError('offline'));
+        await tester.pumpAndSettle();
+        expect(enabledOptions(tester), [true, true]);
+      });
+
+      testWidgets('multi-select options are disabled (${variant.name})', (
+        tester,
+      ) async {
+        final submit = Completer<void>();
+        await tester.pumpWidget(
+          _app(
+            _PollHarness(
+              initialPoll: poll(multiple: true),
+              style: style,
+              onSubmit: () => submit.future,
+            ),
+          ),
+        );
+        await tester.tap(find.text('Option A'));
+        await tester.pumpAndSettle();
+        await tester.tap(_voteButton);
+        await tester.pump();
+        expect(enabledOptions(tester), [false, false]);
+
+        submit.complete();
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('undo is disabled (${variant.name})', (tester) async {
+        final submit = Completer<void>();
+        await tester.pumpWidget(
+          _app(
+            _PollHarness(
+              initialPoll: poll(),
+              initialVote: const PollVote({1}),
+              style: style,
+              onSubmit: () => submit.future,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final undo = find.bySubtype<TextButton>();
+        await tester.tap(undo);
+        await tester.pump();
+        expect(tester.widget<TextButton>(undo).enabled, isFalse);
+
+        submit.complete();
+        await tester.pumpAndSettle();
+      });
+    }
+  });
+
   group('failed vote', () {
     const poll = Poll<int>(
       title: 'Question?',

@@ -3,6 +3,11 @@
 * BREAKING: `PollOption.voteCount` and `Poll.totalVotes` are now nullable. Pass
 `voteCount: null` when a count is unknown, e.g. while the server hides the
 results, and results leave out the numbers instead of showing 0%.
+* BREAKING: `simple_polls.dart` no longer exports the package's own widget
+previews.
+* BREAKING: `Poll.copyWith` and `PollOption.copyWith` now clear a nullable field
+when passed null, e.g. `endsAt: null`. Leave it out to keep the current value.
+* `Poll`s with equal fields are now `==`.
 * Added `Poll.voterCount`. When set, results show each option's share of the
 voters instead of the votes, and the status shows e.g. "12 voters". Added
 `PollLocale.votersLabel` and `singleVoterLabel` for it.
@@ -23,13 +28,15 @@ along with the option ids, so changing them clears unsubmitted picks.
 `FlutterError.reportError` instead of being dropped.
 * Fixed polls sometimes staying open after `endsAt`, and never closing on the
 web when `endsAt` was more than about 24 days away.
+* Voting in a multi-select poll and undo no longer go through once a poll has
+ended but the screen hasn't updated yet.
 * The built-in locales no longer replace the app's own `timeago` messages.
 * `Poll.withVoteApplied` no longer returns negative vote counts, and negative
 counts no longer crash the Material 3 results.
 * Added `PollLocale.singleVoteLabel`, so one vote reads "1 vote" instead of
-"1 votes", and `PollLocale.decimalSeparator`, so percentages use a comma in
-Italian, French, Spanish, and German. Custom locales keep their current text
-unless they set these.
+"1 votes", and `PollLocale.decimalSeparator` and `percentSuffix`, so percentages
+read "33,3%" in Italian and "33,3 %" in French, Spanish, and German. Custom
+locales keep their current text unless they set these.
 * The time left in English now reads "Ends: in 10 days" instead of "Ends: 10
 days from now".
 * Screen readers announce each result's label, badges, and percentage together.

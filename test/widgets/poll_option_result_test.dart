@@ -86,7 +86,7 @@ void main() {
       await tester.pumpWidget(
         _result(variant: variant, percentage: 1 / 3, locale: PollLocale.de),
       );
-      expect(find.text('33,3%'), findsOneWidget);
+      expect(find.text('33,3\u00A0%'), findsOneWidget);
     });
 
     testWidgets('screen readers get the whole result as one item '

@@ -230,12 +230,13 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
       widget.onSelectionChanged?.call(Set.of(_pendingSelection));
 
   void _submitMultiple() {
-    if (_pendingSelection.isEmpty || _isSubmitting) return;
+    if (!widget.poll.isActive || _isSubmitting) return;
+    if (_pendingSelection.isEmpty) return;
     _submit(PollVote<T>(Set.of(_pendingSelection)));
   }
 
   void _undo() {
-    if (_isSubmitting) return;
+    if (!widget.poll.isActive || _isSubmitting) return;
     // Undoing re-opens the poll with the previous choices still toggled.
     if (widget.poll.allowsMultipleAnswers) _reportSelection();
     _submit(null);

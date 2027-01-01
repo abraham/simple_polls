@@ -905,6 +905,39 @@ void main() {
       expect(find.byType(PollOptionResult), findsOneWidget);
     });
 
+    for (final (button, vote) in [
+      ('Vote', null),
+      ('undo', const PollVote({1})),
+    ]) {
+      testWidgets(
+        '$button does nothing once ended, before the screen updates',
+        (tester) async {
+          var calls = 0;
+          await tester.pumpWidget(
+            _app(
+              SimplePoll<int>(
+                poll: Poll(
+                  endsAt: DateTime.now().add(const Duration(seconds: 1)),
+                  allowsMultipleAnswers: true,
+                  isEditable: true,
+                  options: const [PollOption(id: 1, label: 'Option A')],
+                ),
+                vote: vote,
+                initialSelection: const {1},
+                onVoteChanged: (_) => calls++,
+              ),
+            ),
+          );
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+          );
+
+          await tester.tap(find.text(button));
+          expect(calls, 0);
+        },
+      );
+    }
+
     testWidgets('never exceeds the browser limit', (tester) async {
       final delays = <Duration>[];
       await runZoned(

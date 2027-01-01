@@ -13,6 +13,7 @@ for full example please view example/main.dart.
 
 ```dart
 Poll<int>? poll = Poll(
+  id: 'poll-1', // Keeps picks from carrying over between polls.
   title: 'This is the title of poll. This is the title of poll. This is the title of poll.',
   endsAt: DateTime.now().toUtc().add(Duration(days: 10)),
   isEditable: true,

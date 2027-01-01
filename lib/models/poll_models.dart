@@ -1,8 +1,15 @@
 // Immutable data model for a poll: `Poll`, `PollOption`, and the vote a user has cast, `PollVote`.
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 @immutable
 class Poll<T extends Object> {
+  /// Identifies this poll, so unsubmitted picks never carry over when a
+  /// `SimplePoll` switches to another poll. Without it, polls with the same
+  /// title, option ids, and option labels count as the same poll.
+  final Object? id;
+
   /// The question/topic being polled, and the answers available for it.
   final String title;
   final List<PollOption<T>> options;
@@ -15,6 +22,7 @@ class Poll<T extends Object> {
   final bool isEditable;
 
   const Poll({
+    this.id,
     required this.title,
     required this.options,
     this.endsAt,
@@ -32,6 +40,7 @@ class Poll<T extends Object> {
   bool get isActive => !hasEnded;
 
   Poll<T> copyWith({
+    Object? id,
     String? title,
     List<PollOption<T>>? options,
     DateTime? endsAt,
@@ -39,6 +48,7 @@ class Poll<T extends Object> {
     bool? isEditable,
   }) {
     return Poll<T>(
+      id: id ?? this.id,
       title: title ?? this.title,
       options: options ?? this.options,
       endsAt: endsAt ?? this.endsAt,
@@ -50,7 +60,8 @@ class Poll<T extends Object> {
 
   /// Returns a copy with [previousVote]'s counts removed and [newVote]'s counts
   /// added, so a host app can optimistically update vote counts locally after
-  /// a [PollVoteChanged] callback fires.
+  /// a [PollVoteChanged] callback fires. Counts never drop below zero, even if
+  /// they didn't include [previousVote] yet.
   Poll<T> withVoteApplied({
     required PollVote<T>? previousVote,
     required PollVote<T>? newVote,
@@ -61,10 +72,12 @@ class Poll<T extends Object> {
       options: [
         for (final option in options)
           option.copyWith(
-            voteCount:
-                option.voteCount +
-                (newIds.contains(option.id) ? 1 : 0) -
-                (previousIds.contains(option.id) ? 1 : 0),
+            voteCount: math.max(
+              0,
+              option.voteCount +
+                  (newIds.contains(option.id) ? 1 : 0) -
+                  (previousIds.contains(option.id) ? 1 : 0),
+            ),
           ),
       ],
     );

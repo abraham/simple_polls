@@ -96,6 +96,20 @@ void main() {
     });
   });
 
+  test('withVoteApplied keeps the id and never drops below zero', () {
+    const poll = Poll(
+      id: 'poll',
+      title: 'Question',
+      options: [PollOption(id: 1, label: 'A')],
+    );
+    final updated = poll.withVoteApplied(
+      previousVote: const PollVote({1}),
+      newVote: null,
+    );
+    expect(updated.id, 'poll');
+    expect(updated.options.single.voteCount, 0);
+  });
+
   group('PollVote', () {
     test('equal sets of ids are equal', () {
       expect(const PollVote({1, 2}), const PollVote({2, 1}));

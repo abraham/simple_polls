@@ -20,7 +20,8 @@ typedef PollVoteChanged<T extends Object> = FutureOr<void> Function(
   PollVote<T>? vote,
 );
 
-/// Called when a future returned by [PollVoteChanged] throws.
+/// Called when [PollVoteChanged] throws or its future fails. Without one, the
+/// error is reported through [FlutterError.reportError].
 typedef PollVoteError = void Function(Object error, StackTrace stackTrace);
 
 class SimplePoll<T extends Object> extends StatefulWidget {
@@ -59,10 +60,19 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
   /// [_endTimer] fires once the poll's end time is reached so the widget
   /// flips to the results view even if [widget.vote] never changes.
   Timer? _endTimer;
+
+  /// Browser timers overflow and fire at once beyond about 24.8 days, so wait
+  /// for a distant end time in steps.
+  static const _maxEndTimerDelay = Duration(days: 1);
+
   bool _isSubmitting = false;
 
   /// The single-select option whose vote is submitting, for its loader.
   T? _submittingOptionId;
+
+  /// Incremented per submission and when the poll changes, so a submission that
+  /// finishes late can't touch the state of a newer one.
+  int _submissionId = 0;
 
   /// Locally toggled-but-not-yet-submitted options for a multi-select poll.
   late Set<T> _pendingSelection;
@@ -78,13 +88,12 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
   void didUpdateWidget(covariant SimplePoll<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final newVote = widget.vote;
-    final isNewPoll = !listEquals(
-      [for (final option in widget.poll.options) option.id],
-      [for (final option in oldWidget.poll.options) option.id],
-    );
-    if (isNewPoll) {
-      /// A genuinely different poll (different options) always resets any draft.
+    if (!_isSamePoll(widget.poll, oldWidget.poll)) {
+      /// A genuinely different poll always resets any draft or submission.
       _pendingSelection = {...?newVote?.selectedOptionIds};
+      _submissionId++;
+      _isSubmitting = false;
+      _submittingOptionId = null;
     } else if (newVote != oldWidget.vote && newVote != null) {
       _pendingSelection = {...newVote.selectedOptionIds};
     }
@@ -93,18 +102,41 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
     /// Undo), [_pendingSelection] is intentionally left as-is so a
     /// multi-select poll re-opens with the previous choices still toggled.
     if (widget.poll.endsAt != oldWidget.poll.endsAt) {
-      _endTimer?.cancel();
       _scheduleEndTimer();
     }
   }
 
+  bool _isSamePoll(Poll<T> a, Poll<T> b) {
+    if (a.id != b.id) return false;
+    final hasId = a.id != null;
+    List<Object> identity(Poll<T> poll) => [
+      if (!hasId) poll.title,
+      for (final option in poll.options) ...[
+        option.id,
+        if (!hasId) option.label,
+      ],
+    ];
+    return listEquals(identity(a), identity(b));
+  }
+
   void _scheduleEndTimer() {
+    _endTimer?.cancel();
     final endsAt = widget.poll.endsAt;
-    if (endsAt != null && widget.poll.isActive) {
-      _endTimer = Timer(endsAt.difference(DateTime.now()), () {
-        if (mounted) setState(() {});
-      });
-    }
+    if (endsAt == null || widget.poll.hasEnded) return;
+
+    // Timers drop fractions of a millisecond, so round up.
+    final remaining =
+        endsAt.difference(DateTime.now()) + const Duration(milliseconds: 1);
+    _endTimer = Timer(
+      remaining < _maxEndTimerDelay ? remaining : _maxEndTimerDelay,
+      () {
+        if (widget.poll.hasEnded) {
+          setState(() {});
+        } else {
+          _scheduleEndTimer();
+        }
+      },
+    );
   }
 
   @override
@@ -114,13 +146,27 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
   }
 
   Future<void> _submit(PollVote<T>? newVote) async {
+    final submissionId = ++_submissionId;
+    // The widget may show another poll by the time the vote completes.
+    final SimplePoll(:onVoteChanged, :onVoteError) = widget;
     setState(() => _isSubmitting = true);
     try {
-      await widget.onVoteChanged(newVote);
+      await onVoteChanged(newVote);
     } catch (error, stackTrace) {
-      widget.onVoteError?.call(error, stackTrace);
+      if (onVoteError != null) {
+        onVoteError(error, stackTrace);
+      } else {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stackTrace,
+            library: 'simple_polls',
+            context: ErrorDescription('while submitting a vote'),
+          ),
+        );
+      }
     } finally {
-      if (mounted) {
+      if (mounted && submissionId == _submissionId) {
         setState(() {
           _isSubmitting = false;
           _submittingOptionId = null;

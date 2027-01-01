@@ -9,7 +9,7 @@ import 'package:simple_polls/widgets/poll_progress_bar.dart';
 Widget _result({
   required StyleVariant variant,
   String label = 'Option A',
-  double percentage = 0.5,
+  double? percentage = 0.5,
   bool isSelected = false,
   bool isLeading = false,
   PollLocale locale = PollLocale.en,
@@ -68,6 +68,16 @@ void main() {
         );
       }
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('leaves out the bar and number when the share is unknown '
+        '(${variant.name})', (tester) async {
+      await tester.pumpWidget(
+        _result(variant: variant, percentage: null, isSelected: true),
+      );
+      expect(find.text('Option A'), findsOneWidget);
+      expect(find.byType(PollProgressBar), findsNothing);
+      expect(find.textContaining('%'), findsNothing);
     });
 
     testWidgets('formats the percentage for the locale (${variant.name})', (

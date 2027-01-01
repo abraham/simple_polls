@@ -44,6 +44,33 @@ SimplePoll<int>(
 Polls use Material 3 Expressive by default. For the 2.x look, pass
 `style: PollStyle(variant: StyleVariant.material3)`.
 
+### Polls from a server
+
+```dart
+SimplePoll<int>(
+  poll: Poll(
+    id: data.id,
+    title: data.question,
+    endsAt: data.endsAt,
+    isClosed: data.ended, // Ends the poll even if the device clock is wrong.
+    allowsMultipleAnswers: true,
+    voterCount: data.voterCount, // Shares are of voters instead of votes.
+    options: [
+      for (final option in data.options)
+        // A null voteCount means unknown: no numbers are shown.
+        PollOption(id: option.id, label: option.label, voteCount: option.votes),
+    ],
+  ),
+  vote: vote,
+  onVoteChanged: submitVote,
+  showResults: isAuthor, // Shows the results without voting.
+
+  // Keeps multi-select picks when a list disposes the poll.
+  initialSelection: drafts[data.id],
+  onSelectionChanged: (selection) => drafts[data.id] = selection,
+)
+```
+
 ## Screenshots
 
 |  | Options | Results |

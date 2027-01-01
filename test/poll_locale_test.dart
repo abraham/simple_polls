@@ -53,7 +53,7 @@ void main() {
     expect(PollLocale.es.formatVoteCount(1), '1 voto');
   });
 
-  test('formatVoteCount falls back to votesLabel', () {
+  test('counts fall back without the optional labels', () {
     const locale = PollLocale(
       languageCode: 'ja',
       votesLabel: '票',
@@ -63,6 +63,7 @@ void main() {
       voteButtonLabel: '投票',
     );
     expect(locale.formatVoteCount(1), '1 票');
+    expect(locale.formatVoterCount(1), isNull);
   });
 
   test('timeRemainingFormatter replaces timeago', () {

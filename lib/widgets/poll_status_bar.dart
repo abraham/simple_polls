@@ -6,7 +6,7 @@ import '../style/poll_style.dart';
 import '../style/poll_style_defaults.dart';
 import 'poll_expressive.dart';
 
-/// Vote count, time left or ended, and Undo, below the options.
+/// Voter or vote count, time left or ended, and Undo, below the options.
 class PollStatusBar extends StatelessWidget {
   final Poll<Object> poll;
   final PollLocale locale;
@@ -26,6 +26,14 @@ class PollStatusBar extends StatelessWidget {
 
   static final RoundedPolygon endedShape = MaterialShapes.flower;
 
+  /// The voters if known, else the votes, or null if neither is.
+  String? get _countText {
+    final voterCount = poll.voterCount;
+    final totalVotes = poll.totalVotes;
+    return (voterCount == null ? null : locale.formatVoterCount(voterCount)) ??
+        (totalVotes == null ? null : locale.formatVoteCount(totalVotes));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -35,23 +43,22 @@ class PollStatusBar extends StatelessWidget {
     final endsAt = poll.endsAt;
     final hasEnded = poll.hasEnded;
     final separator = Text(' • ', style: textStyle);
+    final count = _countText;
+    final showsEnd = endsAt != null || hasEnded;
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Text(
-          locale.formatVoteCount(poll.totalVotes),
-          overflow: TextOverflow.ellipsis,
-          style: textStyle,
-        ),
+        if (count != null)
+          Text(count, overflow: TextOverflow.ellipsis, style: textStyle),
 
-        if (endsAt != null) ...[
-          separator,
+        if (showsEnd) ...[
+          if (count != null) separator,
           if (hasEnded && expressive) ...[
             PollShapeBadge(shape: endedShape, color: colors.tertiary, size: 14),
             const SizedBox(width: 4),
           ],
           Text(
-            hasEnded
+            hasEnded || endsAt == null
                 ? locale.pollingEndedLabel
                 : '${locale.endsLabel}: ${locale.formatTimeRemaining(endsAt)}',
             overflow: TextOverflow.ellipsis,
@@ -60,7 +67,7 @@ class PollStatusBar extends StatelessWidget {
         ],
 
         if (showUndo) ...[
-          separator,
+          if (count != null || showsEnd) separator,
           TextButton.icon(
             onPressed: onUndo,
             icon: expressive ? const Icon(Icons.undo, size: 18) : null,

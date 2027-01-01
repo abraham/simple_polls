@@ -35,6 +35,19 @@ class SimplePoll<T extends Object> extends StatefulWidget {
   final PollVote<T>? vote;
   final PollVoteChanged<T> onVoteChanged;
   final PollVoteError? onVoteError;
+
+  /// Shows the results even if the user hasn't voted, e.g. to the poll's
+  /// author. Voting isn't possible while true.
+  final bool showResults;
+
+  /// The options that start out toggled in a multi-select poll without a
+  /// [vote]. Only read when the widget is created or switches to another poll.
+  final Set<T>? initialSelection;
+
+  /// Called when the user changes which options are toggled in a multi-select
+  /// poll, before voting. Save them and pass them back as [initialSelection] to
+  /// keep them when a list disposes the poll, e.g. on scrolling away.
+  final ValueChanged<Set<T>>? onSelectionChanged;
   final PollStyle style;
   final PollLocale locale;
 
@@ -47,6 +60,9 @@ class SimplePoll<T extends Object> extends StatefulWidget {
     required this.vote,
     required this.onVoteChanged,
     this.onVoteError,
+    this.showResults = false,
+    this.initialSelection,
+    this.onSelectionChanged,
     this.style = const PollStyle(),
     this.locale = PollLocale.en,
     this.titleBuilder,
@@ -80,7 +96,7 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
   @override
   void initState() {
     super.initState();
-    _pendingSelection = {...?widget.vote?.selectedOptionIds};
+    _resetSelection();
     _scheduleEndTimer();
   }
 
@@ -90,7 +106,7 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
     final newVote = widget.vote;
     if (!_isSamePoll(widget.poll, oldWidget.poll)) {
       /// A genuinely different poll always resets any draft or submission.
-      _pendingSelection = {...?newVote?.selectedOptionIds};
+      _resetSelection();
       _submissionId++;
       _isSubmitting = false;
       _submittingOptionId = null;
@@ -101,9 +117,18 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
     /// When [newVote] becomes null on the *same* poll (e.g. the user tapped
     /// Undo), [_pendingSelection] is intentionally left as-is so a
     /// multi-select poll re-opens with the previous choices still toggled.
-    if (widget.poll.endsAt != oldWidget.poll.endsAt) {
+    if (widget.poll.endsAt != oldWidget.poll.endsAt ||
+        widget.poll.isClosed != oldWidget.poll.isClosed) {
       _scheduleEndTimer();
     }
+  }
+
+  void _resetSelection() {
+    // Saved picks may name options that no longer exist.
+    final optionIds = {for (final option in widget.poll.options) option.id};
+    _pendingSelection = {
+      ...?widget.vote?.selectedOptionIds ?? widget.initialSelection,
+    }.intersection(optionIds);
   }
 
   bool _isSamePoll(Poll<T> a, Poll<T> b) {
@@ -188,7 +213,11 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
         _pendingSelection.add(id);
       }
     });
+    _reportSelection();
   }
+
+  void _reportSelection() =>
+      widget.onSelectionChanged?.call(Set.of(_pendingSelection));
 
   void _submitMultiple() {
     if (_pendingSelection.isEmpty || _isSubmitting) return;
@@ -197,6 +226,8 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
 
   void _undo() {
     if (_isSubmitting) return;
+    // Undoing re-opens the poll with the previous choices still toggled.
+    if (widget.poll.allowsMultipleAnswers) _reportSelection();
     _submit(null);
   }
 
@@ -206,7 +237,7 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
     final vote = widget.vote;
     final style = widget.style;
     final hasVoted = vote != null && vote.selectedOptionIds.isNotEmpty;
-    final showResults = hasVoted || poll.hasEnded;
+    final showResults = widget.showResults || hasVoted || poll.hasEnded;
 
     final Widget options = Column(
       key: ValueKey<bool>(showResults),
@@ -249,18 +280,18 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
 
   List<Widget> _buildOptions({required bool showResults}) {
     final poll = widget.poll;
-    final maxVotes = poll.options
-        .map((option) => option.voteCount)
-        .fold(0, math.max);
+    final totalVotes = poll.totalVotes;
+    // Without every count, there is no telling which option leads.
+    final maxVotes = totalVotes == null
+        ? 0
+        : poll.options.map((option) => option.voteCount ?? 0).fold(0, math.max);
 
     return [
       for (final option in poll.options)
         if (showResults)
           PollOptionResult(
             label: option.label,
-            percentage: poll.totalVotes == 0
-                ? 0.0
-                : option.voteCount / poll.totalVotes,
+            percentage: _share(option.voteCount, poll.voterCount ?? totalVotes),
             isSelected:
                 widget.vote?.selectedOptionIds.contains(option.id) ?? false,
             isLeading: maxVotes > 0 && option.voteCount == maxVotes,
@@ -286,6 +317,13 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
                 : () => _selectSingle(option.id),
           ),
     ];
+  }
+
+  /// [voteCount] out of [total], or null if either is unknown.
+  double? _share(int? voteCount, int? total) {
+    if (voteCount == null || total == null) return null;
+    if (total <= 0) return 0;
+    return (voteCount / total).clamp(0.0, 1.0);
   }
 
   Widget _buildVoteButton(BuildContext context) {

@@ -9,7 +9,9 @@ import 'poll_progress_bar.dart';
 /// One option's label, share of the votes, and bar in the results view.
 class PollOptionResult extends StatelessWidget {
   final String label;
-  final double percentage;
+
+  /// The share from 0 to 1, or null if unknown, which hides the bar and number.
+  final double? percentage;
   final bool isSelected;
 
   /// True for the option(s) with the most votes (Expressive only).
@@ -29,8 +31,6 @@ class PollOptionResult extends StatelessWidget {
   static final RoundedPolygon selectedBadgeShape = MaterialShapes.cookie12Sided;
   static final RoundedPolygon leadingBadgeShape = MaterialShapes.softBurst;
 
-  String get _percentageText => locale.formatPercentage(percentage);
-
   @override
   Widget build(BuildContext context) {
     // Screen readers announce the label, badges, and percentage as one item.
@@ -44,6 +44,7 @@ class PollOptionResult extends StatelessWidget {
   Widget _buildExpressive(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final percentage = this.percentage;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -88,16 +89,19 @@ class PollOptionResult extends StatelessWidget {
               ),
               const SizedBox(width: 6),
             ],
-            Text(
-              _percentageText,
-              style: textTheme.labelLarge?.copyWith(
-                color: colors.onSurfaceVariant,
+            if (percentage != null)
+              Text(
+                locale.formatPercentage(percentage),
+                style: textTheme.labelLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-            ),
           ],
         ),
-        const SizedBox(height: 6),
-        PollProgressBar(value: percentage, style: style),
+        if (percentage != null) ...[
+          const SizedBox(height: 6),
+          PollProgressBar(value: percentage, style: style),
+        ],
       ],
     );
   }
@@ -105,6 +109,7 @@ class PollOptionResult extends StatelessWidget {
   Widget _buildMaterial3(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final labelLarge = Theme.of(context).textTheme.labelLarge;
+    final percentage = this.percentage;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       dense: true,
@@ -113,9 +118,10 @@ class PollOptionResult extends StatelessWidget {
       title: Stack(
         children: [
           // Stretches to the label so wrapped lines stay on the bar.
-          Positioned.fill(
-            child: PollProgressBar(value: percentage, style: style),
-          ),
+          if (percentage != null)
+            Positioned.fill(
+              child: PollProgressBar(value: percentage, style: style),
+            ),
           ConstrainedBox(
             constraints: BoxConstraints(
               minHeight: style.effectiveProgressBarHeight,
@@ -155,11 +161,13 @@ class PollOptionResult extends StatelessWidget {
           ),
         ],
       ),
-      trailing: Text(
-        _percentageText,
-        overflow: TextOverflow.ellipsis,
-        style: labelLarge?.copyWith(color: colors.onSurfaceVariant),
-      ),
+      trailing: percentage == null
+          ? null
+          : Text(
+              locale.formatPercentage(percentage),
+              overflow: TextOverflow.ellipsis,
+              style: labelLarge?.copyWith(color: colors.onSurfaceVariant),
+            ),
     );
   }
 }

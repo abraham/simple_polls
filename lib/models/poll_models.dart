@@ -3,6 +3,13 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+/// The `copyWith` default, which tells an omitted argument from a null one.
+class _Unset {
+  const _Unset();
+}
+
+const _unset = _Unset();
+
 @immutable
 class Poll<T extends Object> {
   /// Identifies this poll, so unsubmitted picks never carry over when a
@@ -61,7 +68,9 @@ class Poll<T extends Object> {
   /// True when the poll can still accept votes, i.e. it hasn't ended.
   bool get isActive => !hasEnded;
 
-  Poll<T> copyWith({
+  /// Returns a copy with the given fields replaced. Passing null clears [id],
+  /// [endsAt], or [voterCount], and keeps any other field.
+  Poll<T> Function({
     Object? id,
     String? title,
     List<PollOption<T>>? options,
@@ -70,14 +79,28 @@ class Poll<T extends Object> {
     int? voterCount,
     bool? allowsMultipleAnswers,
     bool? isEditable,
+  })
+  get copyWith => _copyWith;
+
+  Poll<T> _copyWith({
+    Object? id = _unset,
+    String? title,
+    List<PollOption<T>>? options,
+    Object? endsAt = _unset,
+    bool? isClosed,
+    Object? voterCount = _unset,
+    bool? allowsMultipleAnswers,
+    bool? isEditable,
   }) {
     return Poll<T>(
-      id: id ?? this.id,
+      id: identical(id, _unset) ? this.id : id,
       title: title ?? this.title,
       options: options ?? this.options,
-      endsAt: endsAt ?? this.endsAt,
+      endsAt: identical(endsAt, _unset) ? this.endsAt : endsAt as DateTime?,
       isClosed: isClosed ?? this.isClosed,
-      voterCount: voterCount ?? this.voterCount,
+      voterCount: identical(voterCount, _unset)
+          ? this.voterCount
+          : voterCount as int?,
       allowsMultipleAnswers:
           allowsMultipleAnswers ?? this.allowsMultipleAnswers,
       isEditable: isEditable ?? this.isEditable,
@@ -116,6 +139,31 @@ class Poll<T extends Object> {
       ],
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Poll<T> &&
+          other.id == id &&
+          other.title == title &&
+          listEquals(other.options, options) &&
+          other.endsAt == endsAt &&
+          other.isClosed == isClosed &&
+          other.voterCount == voterCount &&
+          other.allowsMultipleAnswers == allowsMultipleAnswers &&
+          other.isEditable == isEditable);
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    Object.hashAll(options),
+    endsAt,
+    isClosed,
+    voterCount,
+    allowsMultipleAnswers,
+    isEditable,
+  );
 }
 
 @immutable
@@ -130,11 +178,18 @@ class PollOption<T extends Object> {
 
   const PollOption({required this.id, required this.label, this.voteCount = 0});
 
-  PollOption<T> copyWith({String? label, int? voteCount}) {
+  /// Returns a copy with the given fields replaced. Passing null clears
+  /// [voteCount] and keeps [label].
+  PollOption<T> Function({String? label, int? voteCount}) get copyWith =>
+      _copyWith;
+
+  PollOption<T> _copyWith({String? label, Object? voteCount = _unset}) {
     return PollOption<T>(
       id: id,
       label: label ?? this.label,
-      voteCount: voteCount ?? this.voteCount,
+      voteCount: identical(voteCount, _unset)
+          ? this.voteCount
+          : voteCount as int?,
     );
   }
 

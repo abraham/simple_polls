@@ -110,6 +110,56 @@ void main() {
     expect(updated.options.single.voteCount, 0);
   });
 
+  group('copyWith', () {
+    final poll = Poll(
+      id: 'poll',
+      title: 'Question',
+      endsAt: DateTime(2030),
+      voterCount: 2,
+      options: const [PollOption(id: 1, label: 'A', voteCount: 2)],
+    );
+
+    test('clears nullable fields when passed null', () {
+      final cleared = poll.copyWith(id: null, endsAt: null, voterCount: null);
+      expect(cleared.id, isNull);
+      expect(cleared.endsAt, isNull);
+      expect(cleared.voterCount, isNull);
+      expect(cleared.title, 'Question');
+      expect(poll.options.single.copyWith(voteCount: null).voteCount, isNull);
+    });
+
+    test('keeps omitted fields', () {
+      expect(poll.copyWith(), poll);
+      expect(poll.options.single.copyWith(label: 'B').voteCount, 2);
+    });
+  });
+
+  test('polls are equal only when every field is', () {
+    Poll<int> build() => Poll(
+      id: 'poll',
+      title: 'Question',
+      endsAt: DateTime(2030),
+      voterCount: 2,
+      options: [PollOption(id: 1, label: 'A', voteCount: 2)],
+    );
+    final poll = build();
+    expect(build(), poll);
+    expect(build().hashCode, poll.hashCode);
+
+    for (final other in [
+      poll.copyWith(id: 'other'),
+      poll.copyWith(title: 'Other'),
+      poll.copyWith(endsAt: DateTime(2031)),
+      poll.copyWith(isClosed: true),
+      poll.copyWith(voterCount: 3),
+      poll.copyWith(allowsMultipleAnswers: true),
+      poll.copyWith(isEditable: true),
+      poll.copyWith(options: [poll.options.single.copyWith(voteCount: 3)]),
+    ]) {
+      expect(other, isNot(poll));
+    }
+  });
+
   test('isClosed ends a poll before its endsAt', () {
     final poll = Poll(
       title: 'Question',

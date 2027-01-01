@@ -35,8 +35,12 @@ class PollLocale {
   /// Screen reader label for the option(s) with the most votes.
   final String leadingLabel;
 
-  /// Separates the decimals in percentages, e.g. "33,3%" in German.
+  /// Separates the decimals in percentages, e.g. "33,3%" in Italian.
   final String decimalSeparator;
+
+  /// Follows the number in percentages, including any space, e.g. "33,3 %" in
+  /// German.
+  final String percentSuffix;
 
   /// Replaces the `timeago` formatting of the time left.
   final PollTimeRemainingFormatter? timeRemainingFormatter;
@@ -54,6 +58,7 @@ class PollLocale {
     this.selectedLabel = 'Selected',
     this.leadingLabel = 'Leading',
     this.decimalSeparator = '.',
+    this.percentSuffix = '%',
     this.timeRemainingFormatter,
   });
 
@@ -97,6 +102,7 @@ class PollLocale {
     selectedLabel: 'Sélectionné',
     leadingLabel: 'En tête',
     decimalSeparator: ',',
+    percentSuffix: '\u00A0%',
   );
 
   static const es = PollLocale(
@@ -112,6 +118,7 @@ class PollLocale {
     selectedLabel: 'Seleccionado',
     leadingLabel: 'A la cabeza',
     decimalSeparator: ',',
+    percentSuffix: '\u00A0%',
   );
 
   static const de = PollLocale(
@@ -127,6 +134,7 @@ class PollLocale {
     selectedLabel: 'Ausgewählt',
     leadingLabel: 'Führend',
     decimalSeparator: ',',
+    percentSuffix: '\u00A0%',
   );
 
   String formatVoteCount(int count) =>
@@ -149,7 +157,7 @@ class PollLocale {
     final number = (fraction * 100)
         .toStringAsFixed(1)
         .replaceFirst('.', decimalSeparator);
-    return '$number%';
+    return '$number$percentSuffix';
   }
 
   String formatTimeRemaining(DateTime endsAt) {

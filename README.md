@@ -3,8 +3,8 @@
 simple_polls widget is polling widget with language localizations.
 
 > [!NOTE]
-> Version 3.0.0 switches to Material 3 Expressive and `material_ui`, with
-> breaking changes to `PollStyle` and `PollLocale` — see the
+> Version 4.0.0 makes vote counts nullable and lets `copyWith` clear fields,
+> with breaking changes to `Poll` and `PollOption` — see the
 > [CHANGELOG](CHANGELOG.md).
 
 ## Example

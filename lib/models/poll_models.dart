@@ -10,8 +10,11 @@ class Poll<T extends Object> {
   /// title, option ids, and option labels count as the same poll.
   final Object? id;
 
-  /// The question/topic being polled, and the answers available for it.
+  /// The question/topic being polled. Empty hides it, e.g. in a feed where the
+  /// post already asks the question.
   final String title;
+
+  /// The available answers.
   final List<PollOption<T>> options;
   final DateTime? endsAt;
 
@@ -32,7 +35,7 @@ class Poll<T extends Object> {
 
   const Poll({
     this.id,
-    required this.title,
+    this.title = '',
     required this.options,
     this.endsAt,
     this.isClosed = false,

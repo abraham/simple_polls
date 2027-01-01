@@ -10,6 +10,11 @@ voters instead of the votes, and the status shows e.g. "12 voters". Added
 * Added `Poll.isClosed` to end a poll whatever the device clock says.
 * Added `SimplePoll.initialSelection` and `onSelectionChanged` to keep the picks
 in a multi-select poll that haven't been submitted, e.g. in a scrolling list.
+* `Poll.title` is now optional, and an empty title no longer takes up space.
+* Added `PollStyle.buttonShadows`. Set it to false to remove the shadows of the
+option and Vote buttons, e.g. in long lists.
+* Result bars only grow in when a poll switches from voting to results, not each
+time it scrolls into view.
 * Added `Poll.id`. Set it when a `SimplePoll` can switch between polls: picks
 that weren't submitted, or a vote still submitting, no longer carry over to
 another poll. Without an `id`, the title and option labels are now compared

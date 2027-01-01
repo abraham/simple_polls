@@ -18,6 +18,9 @@ class PollOptionResult extends StatelessWidget {
   final bool isLeading;
   final PollStyle style;
   final PollLocale locale;
+
+  /// See [PollProgressBar.growIn].
+  final bool growIn;
   const PollOptionResult({
     super.key,
     required this.label,
@@ -26,6 +29,7 @@ class PollOptionResult extends StatelessWidget {
     this.isLeading = false,
     this.style = const PollStyle(),
     this.locale = PollLocale.en,
+    this.growIn = false,
   });
 
   static final RoundedPolygon selectedBadgeShape = MaterialShapes.cookie12Sided;
@@ -100,7 +104,7 @@ class PollOptionResult extends StatelessWidget {
         ),
         if (percentage != null) ...[
           const SizedBox(height: 6),
-          PollProgressBar(value: percentage, style: style),
+          PollProgressBar(value: percentage, style: style, growIn: growIn),
         ],
       ],
     );

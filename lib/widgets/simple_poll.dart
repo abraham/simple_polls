@@ -90,6 +90,14 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
   /// finishes late can't touch the state of a newer one.
   int _submissionId = 0;
 
+  /// Whether this poll has shown its voting view. Only then do the result bars
+  /// grow in, so they stay still when a poll scrolls into view already voted.
+  bool _hasShownOptions = false;
+
+  /// Incremented when the poll changes, so bars don't animate from the previous
+  /// poll's values.
+  int _pollGeneration = 0;
+
   /// Locally toggled-but-not-yet-submitted options for a multi-select poll.
   late Set<T> _pendingSelection;
 
@@ -108,6 +116,8 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
       /// A genuinely different poll always resets any draft or submission.
       _resetSelection();
       _submissionId++;
+      _pollGeneration++;
+      _hasShownOptions = false;
       _isSubmitting = false;
       _submittingOptionId = null;
     } else if (newVote != oldWidget.vote && newVote != null) {
@@ -238,6 +248,8 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
     final style = widget.style;
     final hasVoted = vote != null && vote.selectedOptionIds.isNotEmpty;
     final showResults = widget.showResults || hasVoted || poll.hasEnded;
+    if (!showResults) _hasShownOptions = true;
+    final titleBuilder = widget.titleBuilder;
 
     final Widget options = Column(
       key: ValueKey<bool>(showResults),
@@ -255,9 +267,11 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          widget.titleBuilder?.call(context) ??
-              Text(poll.title, style: style.titleStyle(context)),
-          SizedBox(height: style.titleGap),
+          if (titleBuilder != null || poll.title.isNotEmpty) ...[
+            titleBuilder?.call(context) ??
+                Text(poll.title, style: style.titleStyle(context)),
+            SizedBox(height: style.titleGap),
+          ],
           if (style.isExpressive) _animateSwitch(context, options) else options,
           SizedBox(height: style.optionsGap),
           if (poll.allowsMultipleAnswers && !showResults)
@@ -287,14 +301,16 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
         : poll.options.map((option) => option.voteCount ?? 0).fold(0, math.max);
 
     return [
-      for (final option in poll.options)
+      for (final (index, option) in poll.options.indexed)
         if (showResults)
           PollOptionResult(
+            key: ValueKey((_pollGeneration, index)),
             label: option.label,
             percentage: _share(option.voteCount, poll.voterCount ?? totalVotes),
             isSelected:
                 widget.vote?.selectedOptionIds.contains(option.id) ?? false,
             isLeading: maxVotes > 0 && option.voteCount == maxVotes,
+            growIn: _hasShownOptions,
             style: widget.style,
             locale: widget.locale,
           )
@@ -332,13 +348,18 @@ class _SimplePollState<T extends Object> extends State<SimplePoll<T>> {
         : null;
     final label = Text(widget.locale.voteButtonLabel);
     if (!widget.style.isExpressive) {
-      return ElevatedButton(onPressed: onPressed, child: label);
+      return ElevatedButton(
+        onPressed: onPressed,
+        style: ButtonStyle(elevation: widget.style.buttonElevation),
+        child: label,
+      );
     }
     return expressiveButtonTheme(
       context,
       child: ElevatedButton.icon(
         onPressed: onPressed,
-        style: ElevatedButton.styleFrom(sizeVariant: ButtonSizeVariant.medium),
+        style: ElevatedButton.styleFrom(sizeVariant: ButtonSizeVariant.medium)
+            .copyWith(elevation: widget.style.buttonElevation),
         icon: _isSubmitting ? const PollShapeLoader() : null,
         label: label,
       ),

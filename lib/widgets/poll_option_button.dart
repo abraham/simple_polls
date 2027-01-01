@@ -60,7 +60,7 @@ class PollOptionButton extends StatelessWidget {
           sizeVariant: ButtonSizeVariant.medium,
           shape: style.effectiveOptionShape,
           textStyle: style.optionTextStyle,
-        ),
+        ).copyWith(elevation: style.buttonElevation),
         child: _labelRow([
           if (leading != null) ...[leading, const SizedBox(width: 12)],
         ]),

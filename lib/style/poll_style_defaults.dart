@@ -20,6 +20,11 @@ extension PollStyleDefaults on PollStyle {
   OutlinedBorder? get effectiveOptionShape =>
       optionShape ?? (isExpressive ? null : const StadiumBorder());
 
+  /// Null keeps the button's own elevation. Otherwise flat in every state, since
+  /// `styleFrom(elevation: 0)` still raises hovered and pressed buttons.
+  WidgetStateProperty<double>? get buttonElevation =>
+      buttonShadows ? null : const WidgetStatePropertyAll(0);
+
   double get titleGap => isExpressive ? 16 : 10;
   double get optionsGap => isExpressive ? 12 : 5;
   double get voteButtonGap => isExpressive ? 8 : 5;

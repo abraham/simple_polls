@@ -4,14 +4,21 @@ import 'package:simple_polls/simple_polls.dart';
 import 'package:simple_polls/widgets/poll_progress_bar.dart';
 
 void main() {
-  Widget bar({required double value, bool disableAnimations = false}) {
+  Widget bar({
+    required double value,
+    bool growIn = false,
+    bool disableAnimations = false,
+  }) {
     return MaterialApp(
       home: Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(disableAnimations: disableAnimations),
           child: Center(
-            child: SizedBox(width: 200, child: PollProgressBar(value: value)),
+            child: SizedBox(
+              width: 200,
+              child: PollProgressBar(value: value, growIn: growIn),
+            ),
           ),
         ),
       ),
@@ -22,7 +29,7 @@ void main() {
       tester.getSize(find.byKey(PollProgressBar.activeKey)).width;
 
   testWidgets('expressive bar springs from empty to its value', (tester) async {
-    await tester.pumpWidget(bar(value: 0.5));
+    await tester.pumpWidget(bar(value: 0.5, growIn: true));
     expect(activeWidth(tester), 0);
 
     await tester.pump(const Duration(milliseconds: 50));
@@ -35,7 +42,9 @@ void main() {
   testWidgets('expressive bar skips the animation when disabled', (
     tester,
   ) async {
-    await tester.pumpWidget(bar(value: 0.5, disableAnimations: true));
+    await tester.pumpWidget(
+      bar(value: 0.5, growIn: true, disableAnimations: true),
+    );
     expect(activeWidth(tester), moreOrLessEquals(100));
     expect(tester.hasRunningAnimations, isFalse);
   });

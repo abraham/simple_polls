@@ -11,10 +11,15 @@ class PollProgressBar extends StatelessWidget {
   /// The filled fraction, from 0 to 1.
   final double value;
   final PollStyle style;
+
+  /// Grows the bar from empty when it first appears (Expressive only). Later
+  /// changes to [value] always animate.
+  final bool growIn;
   const PollProgressBar({
     super.key,
     this.value = 0,
     this.style = const PollStyle(),
+    this.growIn = false,
   });
 
   static const activeKey = ValueKey<String>('poll-progress-active');
@@ -37,7 +42,7 @@ class PollProgressBar extends StatelessWidget {
     return SizedBox(
       height: barHeight,
       child: PollSpringValue(
-        initialValue: 0,
+        initialValue: growIn ? 0 : null,
         value: value,
         spring: Springs.standardSlowSpatial,
         builder: (context, animated) => LayoutBuilder(

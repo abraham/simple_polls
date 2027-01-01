@@ -6,6 +6,7 @@ import 'package:simple_polls/simple_polls.dart';
 import 'package:simple_polls/widgets/poll_expressive.dart';
 import 'package:simple_polls/widgets/poll_option_button.dart';
 import 'package:simple_polls/widgets/poll_option_result.dart';
+import 'package:simple_polls/widgets/poll_progress_bar.dart';
 
 /// A tiny host-app stand-in that owns [Poll]/[PollVote] state the way a real
 /// app would, since [SimplePoll] is a fully controlled widget.
@@ -617,6 +618,114 @@ void main() {
       expect(find.text('Polling Ended'), findsOneWidget);
     });
   });
+
+  group('result bars', () {
+    Poll<int> poll({Object id = 'a', int first = 1}) => Poll<int>(
+      id: id,
+      title: 'Question?',
+      options: [
+        PollOption(id: 0, label: 'Option A', voteCount: first),
+        const PollOption(id: 1, label: 'Option B', voteCount: 1),
+      ],
+    );
+
+    Widget build(Poll<int> poll, {PollVote<int>? vote}) =>
+        _app(SimplePoll<int>(poll: poll, vote: vote, onVoteChanged: (_) {}));
+
+    double barWidth(WidgetTester tester) =>
+        tester.getSize(find.byKey(PollProgressBar.activeKey).first).width;
+
+    testWidgets('stay still when a voted poll appears', (tester) async {
+      await tester.pumpWidget(build(poll(), vote: const PollVote({0})));
+      final initial = barWidth(tester);
+      expect(initial, greaterThan(0));
+
+      await tester.pumpAndSettle();
+      expect(barWidth(tester), initial);
+    });
+
+    testWidgets('grow after a vote, and follow later counts', (tester) async {
+      await tester.pumpWidget(build(poll()));
+      await tester.pumpWidget(build(poll(), vote: const PollVote({0})));
+      expect(barWidth(tester), 0);
+      await tester.pumpAndSettle();
+      final settled = barWidth(tester);
+
+      await tester.pumpWidget(build(poll(first: 9), vote: const PollVote({0})));
+      expect(barWidth(tester), settled);
+      await tester.pumpAndSettle();
+      expect(barWidth(tester), greaterThan(settled));
+    });
+
+    testWidgets('do not animate from another poll', (tester) async {
+      await tester.pumpWidget(build(poll()));
+      await tester.pumpWidget(build(poll(), vote: const PollVote({0})));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(
+        build(poll(id: 'b', first: 9), vote: const PollVote({0})),
+      );
+      final initial = barWidth(tester);
+      await tester.pumpAndSettle();
+      expect(barWidth(tester), initial);
+    });
+  });
+
+  for (final variant in StyleVariant.values) {
+    testWidgets('buttonShadows: false flattens every button, even pressed '
+        '(${variant.name})', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          SimplePoll<int>(
+            poll: const Poll(
+              allowsMultipleAnswers: true,
+              options: [PollOption(id: 1, label: 'Option A')],
+            ),
+            vote: null,
+            initialSelection: const {1},
+            style: PollStyle(variant: variant, buttonShadows: false),
+            onVoteChanged: (_) {},
+          ),
+        ),
+      );
+      for (final button in [_optionButtons, _voteButton]) {
+        final gesture = await tester.press(button);
+        await tester.pumpAndSettle();
+        final material = find.descendant(
+          of: button,
+          matching: find.byType(Material),
+        );
+        expect(tester.widget<Material>(material.first).elevation, 0);
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('an empty title takes no space (${variant.name})', (
+      tester,
+    ) async {
+      final style = PollStyle(variant: variant, padding: EdgeInsets.zero);
+      Widget build({WidgetBuilder? titleBuilder}) => _app(
+        SimplePoll<int>(
+          poll: const Poll(options: [PollOption(id: 1, label: 'Option A')]),
+          vote: null,
+          style: style,
+          titleBuilder: titleBuilder,
+          onVoteChanged: (_) {},
+        ),
+      );
+      double optionTop() =>
+          tester.getTopLeft(_optionButtons).dy -
+          tester.getTopLeft(find.byType(SimplePoll<int>)).dy;
+
+      await tester.pumpWidget(build());
+      // The Material 3 card has a 1 pixel border.
+      expect(optionTop(), lessThanOrEqualTo(1));
+
+      await tester.pumpWidget(build(titleBuilder: (_) => const Text('Custom')));
+      expect(find.text('Custom'), findsOneWidget);
+      expect(optionTop(), greaterThan(10));
+    });
+  }
 
   group('selection', () {
     const poll = Poll<int>(

@@ -28,6 +28,10 @@ class PollStyle {
   /// Corner radius of the Expressive card. Defaults to 28.
   final BorderRadius? containerRadius;
 
+  /// False removes the shadows of the Expressive option buttons and of the Vote
+  /// button, e.g. in long lists.
+  final bool buttonShadows;
+
   const PollStyle({
     this.variant = StyleVariant.material3Expressive,
     this.margin = const EdgeInsets.symmetric(horizontal: 8),
@@ -38,6 +42,7 @@ class PollStyle {
     this.progressBarColor,
     this.progressBarHeight,
     this.containerRadius,
+    this.buttonShadows = true,
   });
 
   PollStyle copyWith({
@@ -50,6 +55,7 @@ class PollStyle {
     Color? progressBarColor,
     double? progressBarHeight,
     BorderRadius? containerRadius,
+    bool? buttonShadows,
   }) {
     return PollStyle(
       variant: variant ?? this.variant,
@@ -61,6 +67,7 @@ class PollStyle {
       progressBarColor: progressBarColor ?? this.progressBarColor,
       progressBarHeight: progressBarHeight ?? this.progressBarHeight,
       containerRadius: containerRadius ?? this.containerRadius,
+      buttonShadows: buttonShadows ?? this.buttonShadows,
     );
   }
 }

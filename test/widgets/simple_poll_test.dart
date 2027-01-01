@@ -371,4 +371,175 @@ void main() {
       });
     }
   });
+
+  group('switching polls', () {
+    Poll<int> poll({
+      Object? id,
+      String title = 'Question?',
+      String label = 'Yes',
+      bool multiple = true,
+    }) => Poll<int>(
+      id: id,
+      title: title,
+      allowsMultipleAnswers: multiple,
+      options: [
+        PollOption(id: 0, label: label),
+        const PollOption(id: 1, label: 'No'),
+      ],
+    );
+
+    Widget build(Poll<int> poll, PollVoteChanged<int> onVoteChanged) => _app(
+      SimplePoll<int>(poll: poll, vote: null, onVoteChanged: onVoteChanged),
+    );
+
+    final cases = <(String, Poll<int>, Poll<int>, bool)>[
+      ('another id drops picks', poll(id: 'a'), poll(id: 'b'), false),
+      (
+        'the same id keeps picks when the text changes',
+        poll(id: 'a'),
+        poll(id: 'a', title: 'Edited?', label: 'Yep'),
+        true,
+      ),
+      ('no id, another title drops picks', poll(), poll(title: 'B?'), false),
+      ('no id, other labels drop picks', poll(), poll(label: 'Cat'), false),
+      ('no id, an equal poll keeps picks', poll(), poll(), true),
+    ];
+    for (final (name, first, second, keepsPicks) in cases) {
+      testWidgets(name, (tester) async {
+        await tester.pumpWidget(build(first, (_) {}));
+        await tester.tap(_optionButtons.first);
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(build(second, (_) {}));
+        await tester.pumpAndSettle();
+
+        final option = tester.widget<PollOptionButton>(_optionButtons.first);
+        expect(option.isSelected, keepsPicks);
+      });
+    }
+
+    testWidgets('a vote still submitting does not affect the next poll', (
+      tester,
+    ) async {
+      final submits = [Completer<void>(), Completer<void>()];
+      var calls = 0;
+      Future<void> onVoteChanged(PollVote<int>? _) => submits[calls++].future;
+
+      await tester.pumpWidget(
+        build(poll(id: 'a', multiple: false), onVoteChanged),
+      );
+      await tester.tap(_optionButtons.first);
+      await tester.pump();
+
+      await tester.pumpWidget(
+        build(poll(id: 'b', multiple: false), onVoteChanged),
+      );
+      expect(find.byType(PollShapeLoader), findsNothing);
+      await tester.tap(_optionButtons.first);
+      await tester.pump();
+      expect(calls, 2);
+
+      submits[0].complete();
+      await tester.pump();
+      expect(find.byType(PollShapeLoader), findsOneWidget);
+
+      submits[1].complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(PollShapeLoader), findsNothing);
+    });
+  });
+
+  group('failed vote', () {
+    const poll = Poll<int>(
+      title: 'Question?',
+      options: [PollOption(id: 1, label: 'Option A')],
+    );
+
+    testWidgets('is reported without onVoteError', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          SimplePoll<int>(
+            poll: poll,
+            vote: null,
+            onVoteChanged: (_) async => throw StateError('offline'),
+          ),
+        ),
+      );
+      await tester.tap(_optionButtons);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isStateError);
+    });
+
+    testWidgets('reaches its own onVoteError after switching polls', (
+      tester,
+    ) async {
+      final submit = Completer<void>();
+      final reported = <Object?>[];
+      Widget build(Poll<int> poll) => _app(
+        SimplePoll<int>(
+          poll: poll,
+          vote: null,
+          onVoteChanged: (_) => submit.future,
+          onVoteError: (_, _) => reported.add(poll.id),
+        ),
+      );
+      await tester.pumpWidget(build(poll.copyWith(id: 'a')));
+      await tester.tap(_optionButtons);
+      await tester.pumpWidget(build(poll.copyWith(id: 'b')));
+
+      submit.completeError(StateError('offline'));
+      await tester.pumpAndSettle();
+
+      expect(reported, ['a']);
+    });
+  });
+
+  group('end timer', () {
+    Widget build(Duration endsIn) => _app(
+      SimplePoll<int>(
+        poll: Poll(
+          title: 'Question?',
+          endsAt: DateTime.now().add(endsIn),
+          options: const [PollOption(id: 1, label: 'Option A')],
+        ),
+        vote: null,
+        onVoteChanged: (_) {},
+      ),
+    );
+
+    testWidgets('checks again after firing early', (tester) async {
+      await tester.pumpWidget(build(const Duration(seconds: 1)));
+
+      // Only the test clock moves, so the timer fires before the real end.
+      await tester.pump(const Duration(seconds: 2));
+      expect(_optionButtons, findsOneWidget);
+
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1100)),
+      );
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+      expect(find.byType(PollOptionResult), findsOneWidget);
+    });
+
+    testWidgets('never exceeds the browser limit', (tester) async {
+      final delays = <Duration>[];
+      await runZoned(
+        () => tester.pumpWidget(build(const Duration(days: 60))),
+        zoneSpecification: ZoneSpecification(
+          createTimer: (self, parent, zone, duration, callback) {
+            delays.add(duration);
+            return parent.createTimer(zone, duration, callback);
+          },
+        ),
+      );
+
+      expect(delays, isNotEmpty);
+      expect(
+        delays.every((delay) => delay.inMilliseconds < 0x7fffffff),
+        isTrue,
+      );
+    });
+  });
 }

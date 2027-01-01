@@ -7,7 +7,9 @@ typedef PollTimeRemainingFormatter = String Function(DateTime endsAt);
 
 @immutable
 class PollLocale {
-  /// The `timeago` locale used to format the time left, e.g. `'it'`.
+  /// The `timeago` locale used to format the time left, e.g. `'it'`. `it`,
+  /// `fr`, `es`, and `de` are built in; register any other with
+  /// `timeago.setLocaleMessages`.
   final String languageCode;
   final String votesLabel;
   final String endsLabel;
@@ -92,9 +94,26 @@ class PollLocale {
   String formatTimeRemaining(DateTime endsAt) {
     if (timeRemainingFormatter case final format?) return format(endsAt);
     _registerTimeagoLocales();
-    return timeago.format(endsAt, locale: languageCode, allowFromNow: true);
+    return timeago.format(
+      endsAt,
+      locale: _timeagoMessages.containsKey(languageCode)
+          ? _timeagoLocale(languageCode)
+          : languageCode,
+      allowFromNow: true,
+    );
   }
 }
+
+final _timeagoMessages = <String, timeago.LookupMessages>{
+  'it': timeago.ItMessages(),
+  'fr': timeago.FrMessages(),
+  'es': timeago.EsMessages(),
+  'de': timeago.DeMessages(),
+};
+
+/// `timeago` locales are global, so use private names to leave the host app's
+/// own messages alone.
+String _timeagoLocale(String languageCode) => 'simple_polls_$languageCode';
 
 var _timeagoLocalesRegistered = false;
 
@@ -102,8 +121,7 @@ var _timeagoLocalesRegistered = false;
 void _registerTimeagoLocales() {
   if (_timeagoLocalesRegistered) return;
   _timeagoLocalesRegistered = true;
-  timeago.setLocaleMessages('it', timeago.ItMessages());
-  timeago.setLocaleMessages('fr', timeago.FrMessages());
-  timeago.setLocaleMessages('es', timeago.EsMessages());
-  timeago.setLocaleMessages('de', timeago.DeMessages());
+  _timeagoMessages.forEach((languageCode, messages) {
+    timeago.setLocaleMessages(_timeagoLocale(languageCode), messages);
+  });
 }

@@ -1,3 +1,17 @@
+## unreleased
+
+* Added `Poll.id`. Set it when a `SimplePoll` can switch between polls: picks
+that weren't submitted, or a vote still submitting, no longer carry over to
+another poll. Without an `id`, the title and option labels are now compared
+along with the option ids, so changing them clears unsubmitted picks.
+* A failed vote without an `onVoteError` is now reported through
+`FlutterError.reportError` instead of being dropped.
+* Fixed polls sometimes staying open after `endsAt`, and never closing on the
+web when `endsAt` was more than about 24 days away.
+* The built-in locales no longer replace the app's own `timeago` messages.
+* `Poll.withVoteApplied` no longer returns negative vote counts, and negative
+counts no longer crash the Material 3 results.
+
 ## 3.1.0
 
 * Option labels are start-aligned and wrap onto multiple lines instead of

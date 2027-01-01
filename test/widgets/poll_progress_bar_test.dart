@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:simple_polls/simple_polls.dart';
 import 'package:simple_polls/widgets/poll_progress_bar.dart';
 
 void main() {
@@ -37,5 +38,17 @@ void main() {
     await tester.pumpWidget(bar(value: 0.5, disableAnimations: true));
     expect(activeWidth(tester), moreOrLessEquals(100));
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('material3 bar is empty for a negative value', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: PollProgressBar(
+          value: -0.25,
+          style: PollStyle(variant: StyleVariant.material3),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

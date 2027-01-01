@@ -96,7 +96,7 @@ class PollProgressBar extends StatelessWidget {
         color: colors.surfaceContainerHighest,
       ),
       child: FractionallySizedBox(
-        widthFactor: value,
+        widthFactor: value.clamp(0.0, 1.0),
         alignment: AlignmentDirectional.centerStart,
         child: DecoratedBox(
           decoration: BoxDecoration(

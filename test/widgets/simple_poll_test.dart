@@ -538,6 +538,190 @@ void main() {
     }
   });
 
+  group('results', () {
+    Poll<int> poll(
+      List<int?> counts, {
+      int? voterCount,
+      bool isClosed = false,
+    }) => Poll<int>(
+      title: 'Question?',
+      voterCount: voterCount,
+      isClosed: isClosed,
+      endsAt: DateTime.now().add(const Duration(days: 1)),
+      allowsMultipleAnswers: true,
+      options: [
+        for (final (id, count) in counts.indexed)
+          PollOption(id: id, label: 'Option $id', voteCount: count),
+      ],
+    );
+
+    Widget build(Poll<int> poll, {bool showResults = false}) => _app(
+      SimplePoll<int>(
+        poll: poll,
+        vote: null,
+        showResults: showResults,
+        onVoteChanged: (_) {},
+      ),
+    );
+
+    testWidgets('divides by voters when known', (tester) async {
+      await tester.pumpWidget(
+        build(poll([10, 5], voterCount: 10), showResults: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('100.0%'), findsOneWidget);
+      expect(find.text('50.0%'), findsOneWidget);
+    });
+
+    testWidgets('never exceed 100% with an outdated voter count', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        build(poll([10, 5], voterCount: 8), showResults: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('100.0%'), findsOneWidget);
+    });
+
+    testWidgets('show no numbers or leader with an unknown count', (
+      tester,
+    ) async {
+      await tester.pumpWidget(build(poll([10, null]), showResults: true));
+      await tester.pumpAndSettle();
+      expect(find.byType(PollOptionResult), findsNWidgets(2));
+      expect(find.textContaining('%'), findsNothing);
+      expect(_badges(PollOptionResult.leadingBadgeShape), findsNothing);
+    });
+
+    testWidgets('showResults shows them without a pick, and can go back', (
+      tester,
+    ) async {
+      await tester.pumpWidget(build(poll([1, 1]), showResults: true));
+      await tester.pumpAndSettle();
+      expect(find.byType(PollOptionResult), findsNWidgets(2));
+      expect(_voteButton, findsNothing);
+      expect(_badges(PollOptionResult.selectedBadgeShape), findsNothing);
+
+      await tester.pumpWidget(build(poll([1, 1])));
+      await tester.pumpAndSettle();
+      expect(_optionButtons, findsNWidgets(2));
+    });
+
+    testWidgets('appear when the host closes the poll', (tester) async {
+      await tester.pumpWidget(build(poll([1, 1])));
+      expect(_optionButtons, findsNWidgets(2));
+
+      await tester.pumpWidget(build(poll([1, 1], isClosed: true)));
+      await tester.pumpAndSettle();
+      expect(find.byType(PollOptionResult), findsNWidgets(2));
+      expect(find.text('Polling Ended'), findsOneWidget);
+    });
+  });
+
+  group('selection', () {
+    const poll = Poll<int>(
+      id: 'a',
+      title: 'Question?',
+      allowsMultipleAnswers: true,
+      isEditable: true,
+      options: [
+        PollOption(id: 1, label: 'Option A'),
+        PollOption(id: 2, label: 'Option B'),
+      ],
+    );
+
+    List<bool?> selected(WidgetTester tester) => [
+      for (final button in tester.widgetList<PollOptionButton>(_optionButtons))
+        button.isSelected,
+    ];
+
+    testWidgets('survives scrolling away when the host saves it', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Set<int>? saved;
+      await tester.pumpWidget(
+        _app(
+          ListView.builder(
+            controller: controller,
+            itemCount: 30,
+            itemBuilder: (_, index) => index > 0
+                ? const SizedBox(height: 200)
+                : SimplePoll<int>(
+                    poll: poll,
+                    vote: null,
+                    initialSelection: saved,
+                    onSelectionChanged: (selection) => saved = selection,
+                    onVoteChanged: (_) {},
+                  ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Option B'));
+      await tester.pumpAndSettle();
+      expect(saved, {2});
+
+      controller.jumpTo(4000);
+      await tester.pumpAndSettle();
+      expect(_optionButtons, findsNothing);
+      controller.jumpTo(0);
+      await tester.pumpAndSettle();
+      expect(selected(tester), [false, true]);
+    });
+
+    testWidgets('ignores saved options that no longer exist', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          SimplePoll<int>(
+            poll: poll,
+            vote: null,
+            initialSelection: const {99},
+            onVoteChanged: (_) {},
+          ),
+        ),
+      );
+      expect(tester.widget<ElevatedButton>(_voteButton).enabled, isFalse);
+    });
+
+    testWidgets('switching polls starts from the new initialSelection', (
+      tester,
+    ) async {
+      Widget build(Poll<int> poll, Set<int> initialSelection) => _app(
+        SimplePoll<int>(
+          poll: poll,
+          vote: null,
+          initialSelection: initialSelection,
+          onVoteChanged: (_) {},
+        ),
+      );
+      await tester.pumpWidget(build(poll, {1}));
+      await tester.pumpWidget(build(poll, {2}));
+      expect(selected(tester), [true, false]);
+
+      await tester.pumpWidget(build(poll.copyWith(id: 'b'), {2}));
+      expect(selected(tester), [false, true]);
+    });
+
+    testWidgets('undo reports the choices it re-opens', (tester) async {
+      Set<int>? saved;
+      await tester.pumpWidget(
+        _app(
+          SimplePoll<int>(
+            poll: poll,
+            vote: const PollVote({1}),
+            onSelectionChanged: (selection) => saved = selection,
+            onVoteChanged: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('undo'));
+      await tester.pumpAndSettle();
+      expect(saved, {1});
+    });
+  });
+
   group('failed vote', () {
     const poll = Poll<int>(
       title: 'Question?',

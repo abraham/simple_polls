@@ -1,5 +1,15 @@
 ## unreleased
 
+* BREAKING: `PollOption.voteCount` and `Poll.totalVotes` are now nullable. Pass
+`voteCount: null` when a count is unknown, e.g. while the server hides the
+results, and results leave out the numbers instead of showing 0%.
+* Added `Poll.voterCount`. When set, results show each option's share of the
+voters instead of the votes, and the status shows e.g. "12 voters". Added
+`PollLocale.votersLabel` and `singleVoterLabel` for it.
+* Added `SimplePoll.showResults` to show the results without voting.
+* Added `Poll.isClosed` to end a poll whatever the device clock says.
+* Added `SimplePoll.initialSelection` and `onSelectionChanged` to keep the picks
+in a multi-select poll that haven't been submitted, e.g. in a scrolling list.
 * Added `Poll.id`. Set it when a `SimplePoll` can switch between polls: picks
 that weren't submitted, or a vote still submitting, no longer carry over to
 another poll. Without an `id`, the title and option labels are now compared

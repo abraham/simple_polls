@@ -15,6 +15,15 @@ class Poll<T extends Object> {
   final List<PollOption<T>> options;
   final DateTime? endsAt;
 
+  /// Ends the poll now, whatever [endsAt] and the device clock say, e.g. once
+  /// the server stops accepting votes. When false, [endsAt] decides.
+  final bool isClosed;
+
+  /// How many people voted, if known. Results then show each option's share of
+  /// the voters instead of the votes, which differs when
+  /// [allowsMultipleAnswers] is true.
+  final int? voterCount;
+
   /// If true, users can select more than one option before submitting their vote.
   final bool allowsMultipleAnswers;
 
@@ -26,17 +35,27 @@ class Poll<T extends Object> {
     required this.title,
     required this.options,
     this.endsAt,
+    this.isClosed = false,
+    this.voterCount,
     this.allowsMultipleAnswers = false,
     this.isEditable = false,
   });
 
-  int get totalVotes =>
-      options.fold(0, (total, option) => total + option.voteCount);
+  /// The sum of every option's votes, or null if any of them is unknown.
+  int? get totalVotes {
+    var total = 0;
+    for (final option in options) {
+      final voteCount = option.voteCount;
+      if (voteCount == null) return null;
+      total += voteCount;
+    }
+    return total;
+  }
 
-  /// True only when [endsAt] is set and already in the past. A poll with no [endsAt] never ends.
-  bool get hasEnded => endsAt?.isBefore(DateTime.now()) ?? false;
+  /// True when [isClosed], or when [endsAt] is set and already in the past.
+  bool get hasEnded => isClosed || (endsAt?.isBefore(DateTime.now()) ?? false);
 
-  /// True when the poll can still accept votes: either it has no [endsAt], or [endsAt] is still in the future.
+  /// True when the poll can still accept votes, i.e. it hasn't ended.
   bool get isActive => !hasEnded;
 
   Poll<T> copyWith({
@@ -44,6 +63,8 @@ class Poll<T extends Object> {
     String? title,
     List<PollOption<T>>? options,
     DateTime? endsAt,
+    bool? isClosed,
+    int? voterCount,
     bool? allowsMultipleAnswers,
     bool? isEditable,
   }) {
@@ -52,6 +73,8 @@ class Poll<T extends Object> {
       title: title ?? this.title,
       options: options ?? this.options,
       endsAt: endsAt ?? this.endsAt,
+      isClosed: isClosed ?? this.isClosed,
+      voterCount: voterCount ?? this.voterCount,
       allowsMultipleAnswers:
           allowsMultipleAnswers ?? this.allowsMultipleAnswers,
       isEditable: isEditable ?? this.isEditable,
@@ -61,22 +84,30 @@ class Poll<T extends Object> {
   /// Returns a copy with [previousVote]'s counts removed and [newVote]'s counts
   /// added, so a host app can optimistically update vote counts locally after
   /// a [PollVoteChanged] callback fires. Counts never drop below zero, even if
-  /// they didn't include [previousVote] yet.
+  /// they didn't include [previousVote] yet, and unknown counts stay unknown.
   Poll<T> withVoteApplied({
     required PollVote<T>? previousVote,
     required PollVote<T>? newVote,
   }) {
     final previousIds = previousVote?.selectedOptionIds ?? const {};
     final newIds = newVote?.selectedOptionIds ?? const {};
+    int? adjust(int? count, {required bool had, required bool has}) =>
+        count == null
+        ? null
+        : math.max(0, count + (has ? 1 : 0) - (had ? 1 : 0));
     return copyWith(
+      voterCount: adjust(
+        voterCount,
+        had: previousIds.isNotEmpty,
+        has: newIds.isNotEmpty,
+      ),
       options: [
         for (final option in options)
           option.copyWith(
-            voteCount: math.max(
-              0,
-              option.voteCount +
-                  (newIds.contains(option.id) ? 1 : 0) -
-                  (previousIds.contains(option.id) ? 1 : 0),
+            voteCount: adjust(
+              option.voteCount,
+              had: previousIds.contains(option.id),
+              has: newIds.contains(option.id),
             ),
           ),
       ],
@@ -89,7 +120,10 @@ class PollOption<T extends Object> {
   /// A single answer a poll can be voted for.
   final T id;
   final String label;
-  final int voteCount;
+
+  /// Null when unknown, e.g. while the server hides the results. Results then
+  /// leave out the numbers instead of showing 0%.
+  final int? voteCount;
 
   const PollOption({required this.id, required this.label, this.voteCount = 0});
 

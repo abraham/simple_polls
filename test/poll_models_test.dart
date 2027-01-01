@@ -110,6 +110,60 @@ void main() {
     expect(updated.options.single.voteCount, 0);
   });
 
+  test('isClosed ends a poll before its endsAt', () {
+    final poll = Poll(
+      title: 'Question',
+      endsAt: DateTime.now().add(const Duration(days: 1)),
+      options: const <PollOption<int>>[],
+    );
+    expect(poll.hasEnded, isFalse);
+    expect(poll.copyWith(isClosed: true).hasEnded, isTrue);
+  });
+
+  test('totalVotes is null when any count is unknown', () {
+    const poll = Poll(
+      title: 'Question',
+      options: [
+        PollOption(id: 1, label: 'A', voteCount: 3),
+        PollOption(id: 2, label: 'B', voteCount: null),
+      ],
+    );
+    expect(poll.totalVotes, isNull);
+  });
+
+  test('withVoteApplied keeps unknown counts unknown', () {
+    const poll = Poll(
+      title: 'Question',
+      options: [PollOption(id: 1, label: 'A', voteCount: null)],
+    );
+    final updated = poll.withVoteApplied(
+      previousVote: null,
+      newVote: const PollVote({1}),
+    );
+    expect(updated.options.single.voteCount, isNull);
+    expect(updated.voterCount, isNull);
+  });
+
+  test('withVoteApplied counts each voter once', () {
+    const poll = Poll(
+      title: 'Question',
+      voterCount: 5,
+      allowsMultipleAnswers: true,
+      options: [
+        PollOption(id: 1, label: 'A', voteCount: 5),
+        PollOption(id: 2, label: 'B', voteCount: 5),
+      ],
+    );
+    int? votersAfter(PollVote<int>? previousVote, PollVote<int>? newVote) =>
+        poll
+            .withVoteApplied(previousVote: previousVote, newVote: newVote)
+            .voterCount;
+
+    expect(votersAfter(null, const PollVote({1, 2})), 6);
+    expect(votersAfter(const PollVote({1}), const PollVote({1, 2})), 5);
+    expect(votersAfter(const PollVote({1, 2}), null), 4);
+  });
+
   group('PollVote', () {
     test('equal sets of ids are equal', () {
       expect(const PollVote({1, 2}), const PollVote({2, 1}));

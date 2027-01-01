@@ -3,6 +3,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../models/poll_models.dart';
+
 typedef PollTimeRemainingFormatter = String Function(DateTime endsAt);
 
 @immutable
@@ -15,6 +17,13 @@ class PollLocale {
 
   /// Replaces [votesLabel] for a single vote, e.g. "1 vote".
   final String? singleVoteLabel;
+
+  /// Shown with [Poll.voterCount], e.g. "12 voters". Without it, polls show
+  /// their vote count instead.
+  final String? votersLabel;
+
+  /// Replaces [votersLabel] for a single voter, e.g. "1 voter".
+  final String? singleVoterLabel;
   final String endsLabel;
   final String pollingEndedLabel;
   final String undoLabel;
@@ -36,6 +45,8 @@ class PollLocale {
     required this.languageCode,
     required this.votesLabel,
     this.singleVoteLabel,
+    this.votersLabel,
+    this.singleVoterLabel,
     required this.endsLabel,
     required this.pollingEndedLabel,
     required this.undoLabel,
@@ -50,6 +61,8 @@ class PollLocale {
     languageCode: 'en',
     votesLabel: 'votes',
     singleVoteLabel: 'vote',
+    votersLabel: 'voters',
+    singleVoterLabel: 'voter',
     endsLabel: 'Ends',
     pollingEndedLabel: 'Polling Ended',
     undoLabel: 'undo',
@@ -60,6 +73,8 @@ class PollLocale {
     languageCode: 'it',
     votesLabel: 'voti',
     singleVoteLabel: 'voto',
+    votersLabel: 'votanti',
+    singleVoterLabel: 'votante',
     endsLabel: 'Finisce',
     pollingEndedLabel: 'Sondaggio terminato',
     undoLabel: 'annulla',
@@ -73,6 +88,8 @@ class PollLocale {
     languageCode: 'fr',
     votesLabel: 'votes',
     singleVoteLabel: 'vote',
+    votersLabel: 'votants',
+    singleVoterLabel: 'votant',
     endsLabel: 'Prend fin',
     pollingEndedLabel: 'Sondage terminé',
     undoLabel: 'annuler',
@@ -86,6 +103,8 @@ class PollLocale {
     languageCode: 'es',
     votesLabel: 'votos',
     singleVoteLabel: 'voto',
+    votersLabel: 'votantes',
+    singleVoterLabel: 'votante',
     endsLabel: 'Termina',
     pollingEndedLabel: 'Encuesta finalizada',
     undoLabel: 'deshacer',
@@ -99,6 +118,8 @@ class PollLocale {
     languageCode: 'de',
     votesLabel: 'Stimmen',
     singleVoteLabel: 'Stimme',
+    votersLabel: 'Personen',
+    singleVoterLabel: 'Person',
     endsLabel: 'Endet',
     pollingEndedLabel: 'Umfrage beendet',
     undoLabel: 'rückgängig machen',
@@ -108,10 +129,19 @@ class PollLocale {
     decimalSeparator: ',',
   );
 
-  String formatVoteCount(int count) {
+  String formatVoteCount(int count) =>
+      _formatCount(count, votesLabel, singleVoteLabel);
+
+  /// Null when there is no [votersLabel].
+  String? formatVoterCount(int count) => switch (votersLabel) {
+    final label? => _formatCount(count, label, singleVoterLabel),
+    null => null,
+  };
+
+  String _formatCount(int count, String plural, String? singular) {
     // French also uses the singular for zero.
     final isSingular = count == 1 || (count == 0 && languageCode == 'fr');
-    return '$count ${isSingular ? singleVoteLabel ?? votesLabel : votesLabel}';
+    return '$count ${isSingular ? singular ?? plural : plural}';
   }
 
   /// Formats [fraction], from 0 to 1, as a percentage.

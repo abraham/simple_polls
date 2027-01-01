@@ -23,6 +23,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(ElevatedButton), findsNothing);
-    expect(find.text('40.6%'), findsOneWidget);
+    expect(find.text('40,6%'), findsOneWidget);
   });
 }

@@ -33,8 +33,36 @@ void main() {
         locale.languageCode: locale.formatTimeRemaining(endsAt),
     };
 
-    expect(formatted['en'], '10 days from now');
+    expect(formatted['en'], 'in 10 days');
     expect(formatted.values.toSet(), hasLength(5));
+  });
+
+  test('formatVoteCount uses the singular where the language does', () {
+    expect([0, 1, 2].map(PollLocale.en.formatVoteCount), [
+      '0 votes',
+      '1 vote',
+      '2 votes',
+    ]);
+    expect([0, 1, 2].map(PollLocale.fr.formatVoteCount), [
+      '0 vote',
+      '1 vote',
+      '2 votes',
+    ]);
+    expect(PollLocale.de.formatVoteCount(1), '1 Stimme');
+    expect(PollLocale.it.formatVoteCount(1), '1 voto');
+    expect(PollLocale.es.formatVoteCount(1), '1 voto');
+  });
+
+  test('formatVoteCount falls back to votesLabel', () {
+    const locale = PollLocale(
+      languageCode: 'ja',
+      votesLabel: '票',
+      endsLabel: '終了',
+      pollingEndedLabel: '終了しました',
+      undoLabel: '取り消す',
+      voteButtonLabel: '投票',
+    );
+    expect(locale.formatVoteCount(1), '1 票');
   });
 
   test('timeRemainingFormatter replaces timeago', () {

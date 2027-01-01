@@ -29,13 +29,16 @@ class PollOptionResult extends StatelessWidget {
   static final RoundedPolygon selectedBadgeShape = MaterialShapes.cookie12Sided;
   static final RoundedPolygon leadingBadgeShape = MaterialShapes.softBurst;
 
-  String get _percentageText => '${(percentage * 100).toStringAsFixed(1)}%';
+  String get _percentageText => locale.formatPercentage(percentage);
 
   @override
   Widget build(BuildContext context) {
-    return style.isExpressive
-        ? _buildExpressive(context)
-        : _buildMaterial3(context);
+    // Screen readers announce the label, badges, and percentage as one item.
+    return MergeSemantics(
+      child: style.isExpressive
+          ? _buildExpressive(context)
+          : _buildMaterial3(context),
+    );
   }
 
   Widget _buildExpressive(BuildContext context) {
@@ -121,7 +124,11 @@ class PollOptionResult extends StatelessWidget {
               children: [
                 Flexible(
                   child: Padding(
-                    padding: const EdgeInsets.only(left: 10, top: 6, bottom: 6),
+                    padding: const EdgeInsetsDirectional.only(
+                      start: 10,
+                      top: 6,
+                      bottom: 6,
+                    ),
                     child: Text(
                       label,
                       style:
@@ -135,10 +142,10 @@ class PollOptionResult extends StatelessWidget {
                 ),
                 if (isSelected)
                   Padding(
-                    padding: const EdgeInsets.only(left: 10),
+                    padding: const EdgeInsetsDirectional.only(start: 10),
                     child: Icon(
                       Icons.check_circle,
-                      color: Colors.green,
+                      color: colors.primary,
                       size: 18,
                       semanticLabel: locale.selectedLabel,
                     ),
